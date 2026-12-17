@@ -29,3 +29,31 @@
 /* SynTax Code supplied launcher artwork used in the in-app brand marks. */
 .brand-mark{object-fit:cover;flex:none;padding:0;border:1px solid #1268ff;box-shadow:0 0 10px #007acc55}
 .welcome-logo{object-fit:cover;box-shadow:0 0 18px #007acc66}
+
+
+/* First-launch/mobile viewport fix: use a flex column instead of nested
+   percentage height calculations, which can collapse in Android WebView
+   windows and ChromeOS-resized app windows. */
+html, body { min-width: 0; min-height: 0; }
+body { display: flex; flex-direction: column; min-height: 0; }
+.titlebar { flex: 0 0 48px; min-width: 0; }
+.menubar { flex: 0 0 31px; min-width: 0; }
+.app-shell { flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
+.editor-area { min-height: 0; flex: 1 1 auto; }
+.welcome { z-index: 5; padding: 18px; }
+.welcome-logo { object-fit: cover; }
+.mobile-nav { flex: 0 0 60px; }
+@media (max-width: 760px) {
+  .menubar { display: none; flex: 0 0 0; }
+  .app-shell { display: block; height: auto; min-height: 0; flex: 1 1 auto; overflow: hidden; }
+  .main-area { height: 100%; min-height: 0; }
+  .editor-area { min-height: 0; flex: 1 1 auto; }
+  .terminal { height: 34vh; min-height: 120px; max-height: 38vh; }
+  .terminal.collapsed { height: 0; min-height: 0; }
+  .mobile-nav {
+    position: relative; left: auto; right: auto; bottom: auto;
+    flex: 0 0 calc(60px + env(safe-area-inset-bottom));
+    height: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const native = () => !!(window.SynTax && typeof window.SynTax.listFiles === 'function');
   if (native()) document.getElementById('previewNotice')?.remove();
-  const state = { files: [], activePath: null, tabs: [], models: new Map(), dirty: new Set(), editor: null, monacoReady: false, fontSize: 14, project: 'Workspace', terminalOpen: true, collapsedDirs: new Set(), extensionTab: 'marketplace', extensions: loadExtensionState() };
+  const state = { files: [], activePath: null, tabs: [], models: new Map(), dirty: new Set(), editor: null, monacoReady: false, fontSize: 14, project: 'Workspace', terminalOpen: !window.matchMedia('(max-width:760px)').matches, collapsedDirs: new Set(), extensionTab: 'marketplace', extensions: loadExtensionState() };
   let toastTimer;
 
   function toast(message) {
@@ -409,8 +409,29 @@
       state.editor.onDidChangeCursorPosition(e => $('cursorStatus').textContent=`Ln ${e.position.lineNumber}, Col ${e.position.column}`);
       state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveActive);
       $('monacoHost').classList.add('hidden');
+      $('fallbackEditor').classList.add('hidden');
       if (state.activePath) openFile(state.activePath);
-    }, function () { $('fallbackEditor').classList.remove('hidden'); $('monacoHost').classList.add('hidden'); toast('Monaco could not load. Basic editor fallback enabled.'); });
+    }, function () { $('fallbackEditor').classList.remove('hidden'); $('monacoHost').classList.add('hidden'); $('statusMessage').textContent = 'Basic editor mode · Monaco unavailable'; });
+  }
+  function loadMonacoAsync() {
+    if (window.require && typeof window.require.config === 'function') { initEditor(); return; }
+    const loader = document.createElement('script');
+    loader.src = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js';
+    loader.async = true;
+    loader.onload = () => {
+      try { initEditor(); }
+      catch (error) {
+        $('fallbackEditor').classList.remove('hidden');
+        $('monacoHost').classList.add('hidden');
+        $('statusMessage').textContent = 'Basic editor mode · ' + String(error.message || error).slice(0, 70);
+      }
+    };
+    loader.onerror = () => {
+      $('fallbackEditor').classList.remove('hidden');
+      $('monacoHost').classList.add('hidden');
+      $('statusMessage').textContent = 'Basic editor mode · Connect to load Monaco';
+    };
+    document.head.appendChild(loader);
   }
   window.onNativeOutput = (message, kind) => { appendTerminal(message, kind); $('terminalStatus').textContent=kind==='error'?'Error':'Idle'; };
   window.addEventListener('resize', () => { if(state.editor)state.editor.layout(); });
@@ -418,5 +439,20 @@
 
   // Public handlers used by inline controls.
   Object.assign(window, {saveActive,newEntry,createProject,switchProject,refreshFiles,showPanel,toggleTerminal,submitCommand,stopProcess,clearTerminal,showRuntimeInfo,runCurrent,searchFiles,changeFont,setWordWrap,onFallbackInput,setExtensionTab,renderExtensions,refreshExtensions});
-  refreshFiles(); updateExtensionBadges(); renderExtensions(); initEditor();
+  // Keep the first launch useful even when the Monaco CDN is unavailable.
+  // An empty workspace must show New File / Create Project rather than a blank editor.
+  if (!state.terminalOpen) $('terminalPanel').classList.add('collapsed');
+  showWelcome();
+  $('statusMessage').textContent = 'Ready · Create a file to begin';
+  refreshFiles();
+  updateExtensionBadges();
+  renderExtensions();
+  initEditor();
+  loadMonacoAsync();
+
+  window.addEventListener('error', (event) => {
+    const status = $('statusMessage');
+    if (status) status.textContent = 'UI error: ' + String(event.message || 'Unknown error').slice(0, 90);
+    console.error('SynTax UI error:', event.message, event.filename, event.lineno);
+  });
 })();
