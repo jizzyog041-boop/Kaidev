@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#1e1e1e">
+  <title>SynTax Code</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand"><img class="brand-mark" src="syntax-logo.png" alt="SynTax Code icon"><span>SynTax <b>Code</b></span></div>
+    <div class="project-label" id="projectLabel">Workspace</div>
+    <div class="title-actions">
+      <button class="icon-btn" title="Save current file (Ctrl+S)" onclick="saveActive()">⌁</button>
+      <button class="run-btn" onclick="runCurrent()"><span>▶</span><span class="run-label">Run</span></button>
+      <button class="icon-btn" title="Toggle terminal" onclick="toggleTerminal()">⌨</button>
+    </div>
+  </header>
+
+  <nav class="menubar" aria-label="Main menu">
+    <button onclick="showPanel('explorer')">File</button>
+    <button onclick="showPanel('search')">Edit</button>
+    <button onclick="showPanel('explorer')">View</button>
+    <button onclick="toggleTerminal()">Terminal</button>
+    <span class="menubar-spacer"></span>
+    <span class="tagline">Code. Create. Execute. Anywhere.</span>
+  </nav>
+
+  <div class="app-shell">
+    <aside class="activitybar">
+      <button class="activity active" data-panel="explorer" title="Explorer" onclick="showPanel('explorer')">▤</button>
+      <button class="activity" data-panel="search" title="Search" onclick="showPanel('search')">⌕</button>
+      <button class="activity" data-panel="run" title="Run" onclick="runCurrent()">▷</button>
+      <button class="activity" data-panel="extensions" title="Extensions" onclick="showPanel('extensions')">▧<span id="extensionActivityBadge" class="activity-badge">0</span></button>
+      <div class="activity-spacer"></div>
+      <button class="activity" data-panel="settings" title="Settings" onclick="showPanel('settings')">⚙</button>
+    </aside>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-heading"><span id="sidebarTitle">EXPLORER</span><button class="subtle-btn" onclick="toggleSidebar(false)" aria-label="Close sidebar">×</button></div>
+      <section id="explorerPanel" class="panel-view">
+        <div class="section-heading"><span>OPEN PROJECT</span><button class="tiny-btn" onclick="createProject()" title="Create project">＋</button></div>
+        <div class="project-row"><span class="folder-glyph">▾</span><span id="treeProjectName">Workspace</span><span class="section-actions"><button class="tiny-btn" title="New file" onclick="newEntry(false)">＋</button><button class="tiny-btn" title="New folder" onclick="newEntry(true)">▣</button><button class="tiny-btn" title="Refresh" onclick="refreshFiles()">⟳</button></span></div>
+        <div id="fileTree" class="file-tree"><div class="empty-hint">No files yet. Create a file or folder to begin.</div></div>
+        <div class="sidebar-footer"><button class="wide-quiet" onclick="switchProject()">Open recent project</button></div>
+      </section>
+      <section id="searchPanel" class="panel-view hidden">
+        <div class="section-heading">SEARCH FILES</div>
+        <input id="fileSearch" class="side-input" placeholder="Search file names…" oninput="searchFiles(this.value)">
+        <div id="searchResults" class="search-results"></div>
+      </section>
+      <section id="extensionsPanel" class="panel-view hidden">
+        <div class="section-heading"><span>EXTENSIONS</span><button class="tiny-btn" title="Refresh extensions" onclick="refreshExtensions()">⟳</button></div>
+        <div class="ext-toolbar">
+          <label class="ext-search-wrap"><span>⌕</span><input id="extensionSearch" class="ext-search" placeholder="Search Extensions in Marketplace" autocomplete="off" oninput="renderExtensions()"></label>
+        </div>
+        <div class="ext-tabs"><button id="extTabMarketplace" class="ext-tab active" onclick="setExtensionTab('marketplace')">Marketplace</button><button id="extTabInstalled" class="ext-tab" onclick="setExtensionTab('installed')">Installed <span id="installedCount" class="ext-tab-count">0</span></button></div>
+        <div class="ext-filter-row"><span id="extensionResultLabel">POPULAR EXTENSIONS</span><select id="extensionCategory" class="ext-filter" aria-label="Filter extensions" onchange="renderExtensions()"><option value="all">All categories</option><option>Programming Languages</option><option>Code Quality</option><option>Web Development</option><option>Developer Tools</option><option>Themes &amp; UI</option></select></div>
+        <div id="extensionList" class="ext-list"></div>
+        <div class="ext-notice"><b>Preview extension catalog.</b> Install state is stored locally. These entries are not VS Code .vsix packages, and installing one does not execute third-party extension code. Language entries can select Monaco's built-in grammar where available.</div>
+      </section>
+      <section id="settingsPanel" class="panel-view hidden">
+        <div class="section-heading">SETTINGS</div>
+        <div class="setting-row"><span>Editor font size</span><div><button class="tiny-btn" onclick="changeFont(-1)">−</button><button class="tiny-btn" onclick="changeFont(1)">＋</button></div></div>
+        <div class="setting-row"><span>Word wrap</span><input type="checkbox" id="wordWrap" onchange="setWordWrap(this.checked)"></div>
+        <div class="setting-note">Preferences in this starter are stored in this browser session. More settings will be added in later stages.</div>
+      </section>
+    </aside>
+
+    <main class="main-area">
+      <div class="tabs" id="tabs"><div class="no-tabs">No file open</div></div>
+      <div class="editor-area" id="editorArea">
+        <div class="welcome" id="welcome">
+          <img class="welcome-logo" src="syntax-logo.png" alt="SynTax Code icon">
+          <h1>SynTax Code</h1>
+          <p class="welcome-sub">Code. Create. Execute. Anywhere.</p>
+          <div class="welcome-actions">
+            <button class="primary-action" onclick="newEntry(false)">＋ New File</button>
+            <button class="secondary-action" onclick="createProject()">Create Project</button>
+          </div>
+          <div class="welcome-tip">Your workspace starts empty. Your files are yours to create.</div>
+        </div>
+        <div id="monacoHost" class="monaco-host hidden"></div>
+        <textarea id="fallbackEditor" class="fallback-editor hidden" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" oninput="onFallbackInput()"></textarea>
+      </div>
+      <section class="terminal" id="terminalPanel">
+        <div class="terminal-head"><div class="terminal-tabs"><button class="term-tab active">TERMINAL</button><button class="term-tab" onclick="showRuntimeInfo()">RUNTIMES</button></div><div class="terminal-controls"><span id="terminalStatus">Idle</span><button class="tiny-btn" onclick="clearTerminal()" title="Clear">⌫</button><button class="tiny-btn" onclick="toggleTerminal()" title="Hide terminal">⌄</button></div></div>
+        <div id="terminalOutput" class="terminal-output"><div class="terminal-line muted">SynTax Code terminal · commands run with the Android app's normal sandbox permissions.</div></div>
+        <form class="terminal-input-row" onsubmit="submitCommand(event)"><span class="terminal-prompt">›</span><input id="terminalInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter a shell command…"><button type="button" class="stop-btn" onclick="stopProcess()">■</button></form>
+      </section>
+      <footer class="statusbar"><span id="statusProject">Workspace</span><span id="statusMessage">Ready</span><span id="envStatus">.env: not detected</span><span id="languageStatus">Plain Text</span><span id="cursorStatus">Ln 1, Col 1</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav">
+    <button onclick="showPanel('explorer')"><span>▤</span>Explorer</button>
+    <button onclick="showPanel('search')"><span>⌕</span>Search</button>
+    <button onclick="runCurrent()"><span>▷</span>Run</button>
+    <button onclick="showPanel('extensions')"><span>▧</span>Extensions</button>
+    <button onclick="toggleTerminal()"><span>⌨</span>Terminal</button>
+  </nav>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="previewNotice" style="position:fixed;z-index:1000;right:12px;bottom:62px;max-width:min(420px,calc(100vw - 24px));padding:10px 13px;border:1px solid #454545;border-radius:8px;background:#252526;color:#cccccc;font:12px/1.45 system-ui, sans-serif;box-shadow:0 8px 28px #0008">
+    <button aria-label="Dismiss preview notice" onclick="document.getElementById('previewNotice').remove()" style="float:right;margin:0 0 4px 10px;border:0;background:transparent;color:#aaa;font-size:17px;cursor:pointer">×</button>
+    <strong style="color:#e6e6e6">Browser preview</strong><br>Files are saved in this browser's local storage. Android shell, Chaquopy Python, native storage access, and Node.js runtime are not available in this standalone preview.
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

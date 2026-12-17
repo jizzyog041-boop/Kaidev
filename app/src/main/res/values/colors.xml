@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="syntax_icon_background">#020816</color>
+    <color name="syntax_window">#181818</color>
+    <color name="syntax_accent">#168BFF</color>
+</resources>
