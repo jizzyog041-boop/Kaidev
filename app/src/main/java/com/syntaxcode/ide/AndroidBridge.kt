@@ -251,7 +251,8 @@ class AndroidBridge(
             try {
                 val requested = trimmed.removePrefix("cd").trim().trim('"', '\'').ifEmpty { activeRoot().absolutePath }
                 val current = terminalWorkingDirectory ?: activeRoot()
-                val destination = File(if (File(requested).isAbsolute) requested else File(current, requested)).canonicalFile
+                val requestedFile = File(requested)
+                val destination = (if (requestedFile.isAbsolute) requestedFile else File(current, requested)).canonicalFile
                 val root = activeRoot().canonicalFile
                 require(destination.path == root.path || destination.path.startsWith(root.path + File.separator)) { "cd is limited to the active project." }
                 require(destination.isDirectory) { "Directory not found: $requested" }
